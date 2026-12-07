@@ -132,32 +132,7 @@ jobs:
 
   # ============================================================
   # 3. DEPLOIEMENT K3S
-  # ============================================================
-  deploy:
-    name: Déploiement Kubernetes
-    needs: docker
-
-    runs-on:
-      - self-hosted
-      - Linux
-      - X64
-      - k3s
-
-    steps:
-      - name: Checkout du projet
-        uses: actions/checkout@v4
-
-      - name: Définir la version de l'image
-        run: |
-          IMAGE_TAG="sha-${GITHUB_SHA::7}"
-          echo "IMAGE_TAG=${IMAGE_TAG}" >> "$GITHUB_ENV"
-          echo "Version à déployer : ${IMAGE_TAG}"
-
-      - name: Vérifier le cluster K3s
-        run: |
-          kubectl get nodes
-          kubectl get pods -n ingestion
-
+ 
       # ----------------------------------------------------------
       # Déployer mqtt-to-influx
       # ----------------------------------------------------------
