@@ -1,0 +1,91 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mosquitto
+  namespace: ingestion
+
+spec:
+  replicas: 1
+
+  selector:
+    matchLabels:
+      app: mosquitto
+
+  template:
+    metadata:
+      labels:
+        app: mosquitto
+
+    spec:
+      containers:
+        - name: mosquitto
+          image: eclipse-mosquitto:2
+          imagePullPolicy: IfNotPresent
+
+          ports:
+            - containerPort: 1883
+              protocol: TCP
+
+            - containerPort: 8883
+              protocol: TCP
+
+          volumeMounts:
+            # Configuration Mosquitto
+            - name: config
+              mountPath: /mosquitto/config/mosquitto.conf
+              subPath: mosquitto.conf
+
+            # Fichier utilisateurs / mots de passe
+            - name: mosquitto-auth
+              mountPath: /mosquitto/config/mosquitto_passwd
+              subPath: mosquitto_passwd
+              readOnly: true
+
+            # Certificats TLS
+            - name: mosquitto-tls
+              mountPath: /mosquitto/config/tls
+              readOnly: true
+
+      volumes:
+        # ConfigMap Mosquitto
+        - name: config
+          configMap:
+            name: mosquitto-config
+
+        # Secret authentification
+        - name: mosquitto-auth
+          secret:
+            secretName: mosquitto-auth
+            defaultMode: 0444
+
+        # Secret certificats TLS
+        - name: mosquitto-tls
+          secret:
+            secretName: mosquitto-tls
+            defaultMode: 0444
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mosquitto
+  namespace: ingestion
+
+spec:
+  type: LoadBalancer
+
+  selector:
+    app: mosquitto
+
+  ports:
+    # MQTT
+    - name: mqtt
+      port: 1883
+      targetPort: 1883
+      protocol: TCP
+
+    # MQTT over TLS
+    - name: mqtt-tls
+      port: 8883
+      targetPort: 8883
+      protocol: TCP

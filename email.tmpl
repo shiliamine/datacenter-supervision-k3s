@@ -1,0 +1,337 @@
+{{ define "email.custom.html" }}
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+
+<style>
+
+body {
+    margin: 0;
+    padding: 30px;
+    background: #f3f4f6;
+    font-family: Arial, Helvetica, sans-serif;
+    color: #1f2937;
+}
+
+.container {
+    max-width: 720px;
+    margin: auto;
+    background: #ffffff;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid #e5e7eb;
+}
+
+.header {
+    background: #111827;
+    padding: 25px 30px;
+    color: white;
+}
+
+.header h1 {
+    margin: 0;
+    font-size: 24px;
+}
+
+.header p {
+    margin: 7px 0 0;
+    color: #d1d5db;
+    font-size: 14px;
+}
+
+.status {
+    padding: 22px 30px;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.status-firing {
+    color: #dc2626;
+    font-size: 20px;
+    font-weight: bold;
+}
+
+.status-resolved {
+    color: #16a34a;
+    font-size: 20px;
+    font-weight: bold;
+}
+
+.status p {
+    margin-bottom: 0;
+    color: #4b5563;
+}
+
+.alert {
+    margin: 20px 30px;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.alert-title {
+    background: #f9fafb;
+    padding: 15px 18px;
+    font-size: 17px;
+    font-weight: bold;
+    color: #111827;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+td {
+    padding: 11px 18px;
+    border-top: 1px solid #e5e7eb;
+    vertical-align: top;
+    font-size: 14px;
+}
+
+.label {
+    width: 140px;
+    color: #6b7280;
+    font-weight: bold;
+}
+
+.value {
+    color: #111827;
+}
+
+.severity-warning {
+    color: #d97706;
+    font-weight: bold;
+}
+
+.severity-critical {
+    color: #dc2626;
+    font-weight: bold;
+}
+
+.severity-info {
+    color: #2563eb;
+    font-weight: bold;
+}
+
+.footer {
+    background: #f9fafb;
+    padding: 20px 30px;
+    text-align: center;
+    color: #6b7280;
+    font-size: 12px;
+    border-top: 1px solid #e5e7eb;
+}
+
+.footer p {
+    margin: 5px 0;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <!-- HEADER -->
+
+    <div class="header">
+
+        <h1>Datacenter Monitoring</h1>
+
+        <p>
+            Système de supervision de l'infrastructure informatique
+        </p>
+
+    </div>
+
+
+    <!-- STATUS -->
+
+    <div class="status">
+
+        {{ if eq .Status "firing" }}
+
+            <div class="status-firing">
+                ⚠️ ALERTE ACTIVE
+            </div>
+
+            <p>
+                {{ len .Alerts.Firing }} alerte(s) nécessitent votre attention.
+            </p>
+
+        {{ else }}
+
+            <div class="status-resolved">
+                ✓ ALERTE RÉSOLUE
+            </div>
+
+            <p>
+                Les conditions ayant déclenché l'alerte sont revenues à la normale.
+            </p>
+
+        {{ end }}
+
+    </div>
+
+
+    <!-- ALERTS -->
+
+    {{ range .Alerts }}
+
+    <div class="alert">
+
+        <div class="alert-title">
+            {{ .Labels.alertname }}
+        </div>
+
+        <table>
+
+            <!-- SUMMARY -->
+
+            {{ if .Annotations.summary }}
+
+            <tr>
+                <td class="label">Résumé</td>
+                <td class="value">
+                    {{ .Annotations.summary }}
+                </td>
+            </tr>
+
+            {{ end }}
+
+
+            <!-- DESCRIPTION -->
+
+            {{ if .Annotations.description }}
+
+            <tr>
+                <td class="label">Description</td>
+                <td class="value">
+                    {{ .Annotations.description }}
+                </td>
+            </tr>
+
+            {{ end }}
+
+
+            <!-- SEVERITY -->
+
+            {{ if .Labels.severity }}
+
+            <tr>
+                <td class="label">Sévérité</td>
+
+                <td class="value">
+
+                    {{ if eq .Labels.severity "critical" }}
+
+                        <span class="severity-critical">
+                            CRITICAL
+                        </span>
+
+                    {{ else if eq .Labels.severity "warning" }}
+
+                        <span class="severity-warning">
+                            WARNING
+                        </span>
+
+                    {{ else }}
+
+                        <span class="severity-info">
+                            {{ .Labels.severity }}
+                        </span>
+
+                    {{ end }}
+
+                </td>
+
+            </tr>
+
+            {{ end }}
+
+
+            <!-- INSTANCE -->
+
+            {{ if .Labels.instance }}
+
+            <tr>
+                <td class="label">Instance</td>
+                <td class="value">
+                    {{ .Labels.instance }}
+                </td>
+            </tr>
+
+            {{ end }}
+
+
+            <!-- JOB -->
+
+            {{ if .Labels.job }}
+
+            <tr>
+                <td class="label">Service</td>
+                <td class="value">
+                    {{ .Labels.job }}
+                </td>
+            </tr>
+
+            {{ end }}
+
+
+            <!-- START -->
+
+            <tr>
+                <td class="label">Début</td>
+                <td class="value">
+                    {{ .StartsAt }}
+                </td>
+            </tr>
+
+
+            <!-- END -->
+
+            {{ if .EndsAt }}
+
+            <tr>
+                <td class="label">Fin</td>
+                <td class="value">
+                    {{ .EndsAt }}
+                </td>
+            </tr>
+
+            {{ end }}
+
+        </table>
+
+    </div>
+
+    {{ end }}
+
+
+    <!-- FOOTER -->
+
+    <div class="footer">
+
+        <p>
+            <strong>Datacenter Monitoring</strong>
+        </p>
+
+        <p>
+            Notification automatique générée par Prometheus / Alertmanager.
+        </p>
+
+        <p>
+            Veuillez consulter Grafana pour l'analyse détaillée de l'événement.
+        </p>
+
+    </div>
+
+</div>
+
+</body>
+</html>
+
+{{ end }}

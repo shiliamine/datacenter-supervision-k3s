@@ -1,0 +1,103 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mqtt-to-postgres
+  namespace: ingestion
+  labels:
+    app: mqtt-to-postgres
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mqtt-to-postgres
+  template:
+    metadata:
+      labels:
+        app: mqtt-to-postgres
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - name: mqtt-to-postgres
+        image: ghcr.io/shiliamine/datacenter-platform/mqtt-to-postgres:sha-ba1e611
+        imagePullPolicy: IfNotPresent
+        command:
+        - "python3"
+        - "mqtt_to_postgres.py"
+        args:
+        - "--mqtt-host"
+        - "mosquitto.ingestion.svc.cluster.local"
+        - "--mqtt-port"
+        - "8883"
+        - "--mqtt-username"
+        - "$(MQTT_USERNAME)"
+        - "--mqtt-password"
+        - "$(MQTT_PASSWORD)"
+        - "--mqtt-tls-ca"
+        - "$(MQTT_TLS_CA)"
+        - "--db-host"
+        - "postgres.data.svc.cluster.local"
+        - "--db-port"
+        - "5432"               # TEST ROLLBACK - a retirer
+        - "--db-name"
+        - "supervision_db"
+        - "--db-user"
+        - "admin"
+        - "--db-password"
+        - "$(DB_PASSWORD)"
+        env:
+        - name: PYTHONUNBUFFERED
+          value: "1"
+        - name: TZ
+          value: "UTC"
+        - name: MQTT_USERNAME
+          valueFrom:
+            secretKeyRef:
+              name: mqtt-client-secret
+              key: MQTT_USERNAME
+        - name: MQTT_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: mqtt-client-secret
+              key: MQTT_PASSWORD
+        - name: DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: mqtt-postgres-secret
+              key: DB_PASSWORD
+        - name: MQTT_TLS_CA
+          value: "/etc/mqtt/tls/ca.crt"
+        volumeMounts:
+        - name: mqtt-tls
+          mountPath: /etc/mqtt/tls
+          readOnly: true
+        resources:
+          requests:
+            cpu: "100m"
+            memory: "128Mi"
+          limits:
+            cpu: "500m"
+            memory: "512Mi"
+        ports:
+        - containerPort: 8080
+          name: health
+        readinessProbe:
+          httpGet:
+            path: /healthz
+            port: 8080
+          initialDelaySeconds: 5
+          periodSeconds: 5
+          failureThreshold: 3
+        livenessProbe:
+          httpGet:
+            path: /livez
+            port: 8080
+          initialDelaySeconds: 15
+          periodSeconds: 10
+          failureThreshold: 3
+      volumes:
+      - name: mqtt-tls
+        secret:
+          secretName: mosquitto-tls
+          items:
+          - key: ca.crt
+            path: ca.crt

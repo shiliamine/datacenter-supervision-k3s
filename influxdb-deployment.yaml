@@ -1,0 +1,109 @@
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  name: influxdb
+  namespace: data
+
+spec:
+  replicas: 1
+
+  selector:
+    matchLabels:
+      app: influxdb
+
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 25%
+      maxUnavailable: 25%
+
+  template:
+    metadata:
+      labels:
+        app: influxdb
+
+    spec:
+      initContainers:
+      - name: copy-influxdb-tls
+        image: busybox:1.36
+        command:
+        - sh
+        - -c
+        - |
+          cp /tls-source/tls.crt /tls-destination/tls.crt
+          cp /tls-source/tls.key /tls-destination/tls.key
+          chmod 644 /tls-destination/tls.crt
+          chmod 600 /tls-destination/tls.key
+        volumeMounts:
+        - name: influxdb-tls-secret
+          mountPath: /tls-source
+          readOnly: true
+        - name: influxdb-tls
+          mountPath: /tls-destination
+      containers:
+      - name: influxdb
+        image: influxdb:2.7
+        imagePullPolicy: IfNotPresent
+
+        env:
+        - name: DOCKER_INFLUXDB_INIT_MODE
+          value: setup
+
+        - name: DOCKER_INFLUXDB_INIT_USERNAME
+          valueFrom:
+            secretKeyRef:
+              name: influxdb-secret
+              key: INFLUXDB_USERNAME
+
+        - name: DOCKER_INFLUXDB_INIT_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: influxdb-secret
+              key: INFLUXDB_PASSWORD
+
+        - name: DOCKER_INFLUXDB_INIT_ORG
+          value: datacenter-org
+
+        - name: DOCKER_INFLUXDB_INIT_BUCKET
+          value: capteurs
+
+        - name: DOCKER_INFLUXDB_INIT_ADMIN_TOKEN
+          valueFrom:
+            secretKeyRef:
+              name: influxdb-secret
+              key: INFLUXDB_TOKEN
+
+        - name: INFLUXD_HTTP_HTTPS_ENABLED
+          value: "true"
+
+        - name: INFLUXD_TLS_CERT
+          value: /etc/influxdb2/tls/tls.crt
+
+        - name: INFLUXD_TLS_KEY
+          value: /etc/influxdb2/tls/tls.key
+
+        ports:
+        - containerPort: 8086
+          protocol: TCP
+
+        volumeMounts:
+        - name: data
+          mountPath: /var/lib/influxdb2
+
+        - name: influxdb-tls
+          mountPath: /etc/influxdb2/tls
+
+      volumes:
+      - name: data
+        persistentVolumeClaim:
+          claimName: influxdb-pvc
+
+      - name: influxdb-tls-secret
+        secret:
+          secretName: influxdb-tls
+
+      - name: influxdb-tls
+        emptyDir: {}
+
+      restartPolicy: Always

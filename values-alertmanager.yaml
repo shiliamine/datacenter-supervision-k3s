@@ -1,0 +1,23 @@
+grafana:
+  enabled: false
+
+prometheus:
+  prometheusSpec:
+    retention: 7d
+    resources:
+      requests:
+        memory: 512Mi
+      limits:
+        memory: 1Gi
+
+alertmanager:
+  alertmanagerSpec:
+    volumes:
+      - name: alertmanager-templates
+        configMap:
+          name: alertmanager-templates
+
+    volumeMounts:
+      - name: alertmanager-templates
+        mountPath: /etc/alertmanager/templates
+        readOnly: true

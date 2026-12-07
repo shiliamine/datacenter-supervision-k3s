@@ -1,0 +1,31 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: mqtt-to-influx-role
+  namespace: ingestion
+
+rules:
+  - apiGroups: [""]
+    resources:
+      - configmaps
+    verbs:
+      - get
+      - list
+      - watch
+
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: mqtt-to-influx-rolebinding
+  namespace: ingestion
+
+subjects:
+  - kind: ServiceAccount
+    name: mqtt-to-influx-sa
+    namespace: ingestion
+
+roleRef:
+  kind: Role
+  name: mqtt-to-influx-role
+  apiGroup: rbac.authorization.k8s.io

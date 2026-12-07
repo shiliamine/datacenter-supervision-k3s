@@ -1,0 +1,38 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: influxdb-network-policy
+  namespace: data
+
+spec:
+  podSelector:
+    matchLabels:
+      app: influxdb
+
+  policyTypes:
+    - Ingress
+
+  ingress:
+    # MQTT-to-Influx
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ingestion
+          podSelector:
+            matchLabels:
+              app: mqtt-to-influx
+      ports:
+        - protocol: TCP
+          port: 8086
+
+    # Grafana
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+          podSelector:
+            matchLabels:
+              app: grafana
+      ports:
+        - protocol: TCP
+          port: 8086

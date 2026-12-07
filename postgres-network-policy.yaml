@@ -1,0 +1,40 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  annotations:
+    kubectl.kubernetes.io/last-applied-configuration: |
+      {"apiVersion":"networking.k8s.io/v1","kind":"NetworkPolicy","metadata":{"annotations":{},"name":"postgres-network-policy","namespace":"data"},"spec":{"ingress":[{"from":[{"namespaceSelector":{"matchLabels":{"kubernetes.io/metadata.name":"ingestion"}},"podSelector":{"matchLabels":{"app":"mqtt-to-postgres"}}}],"ports":[{"port":5432,"protocol":"TCP"}]}],"podSelector":{"matchLabels":{"app":"postgres"}},"policyTypes":["Ingress"]}}
+  creationTimestamp: "2026-08-18T18:17:31Z"
+  generation: 1
+  name: postgres-network-policy
+  namespace: data
+  resourceVersion: "95739"
+  uid: 4f244186-d6c1-435c-b2b9-63a89541756b
+spec:
+  ingress:
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: ingestion
+      podSelector:
+        matchLabels:
+          app: mqtt-to-postgres
+    ports:
+    - port: 5432
+      protocol: TCP
+
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: monitoring
+      podSelector:
+        matchLabels:
+          app: grafana
+    ports:
+    - port: 5432
+      protocol: TCP
+  podSelector:
+    matchLabels:
+      app: postgres
+  policyTypes:
+  - Ingress

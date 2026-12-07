@@ -1,0 +1,19 @@
+[req]
+distinguished_name = req_distinguished_name
+req_extensions = v3_req
+prompt = no
+
+[req_distinguished_name]
+C = TN
+O = Datacenter
+CN = influxdb.data.svc.cluster.local
+
+[v3_req]
+subjectAltName = @alt_names
+extendedKeyUsage = serverAuth
+
+[alt_names]
+DNS.1 = influxdb
+DNS.2 = influxdb.data
+DNS.3 = influxdb.data.svc
+DNS.4 = influxdb.data.svc.cluster.local

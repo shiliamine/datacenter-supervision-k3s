@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mosquitto-config
+  namespace: ingestion
+
+data:
+  mosquitto.conf: |
+    # MQTT classique
+    listener 1883
+    allow_anonymous false
+    password_file /mosquitto/config/mosquitto_passwd
+
+    # MQTT avec TLS
+    listener 8883
+    protocol mqtt
+
+    cafile /mosquitto/config/tls/ca.crt
+    certfile /mosquitto/config/tls/server.crt
+    keyfile /mosquitto/config/tls/server.key
+
+    allow_anonymous false
+    password_file /mosquitto/config/mosquitto_passwd

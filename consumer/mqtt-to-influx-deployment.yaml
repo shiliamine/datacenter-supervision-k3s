@@ -1,0 +1,94 @@
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  name: mqtt-to-influx
+  namespace: ingestion
+
+spec:
+  replicas: 1
+
+  selector:
+    matchLabels:
+      app: mqtt-to-influx
+
+  template:
+    metadata:
+      labels:
+        app: mqtt-to-influx
+
+    spec:
+      serviceAccountName: mqtt-to-influx-sa
+      automountServiceAccountToken: false
+
+      containers:
+        - name: mqtt-to-influx
+
+          image: ghcr.io/shiliamine/datacenter-platform/mqtt-to-influx:latest
+          imagePullPolicy: Always
+
+          env:
+            - name: MQTT_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: mqtt-client-secret
+                  key: MQTT_USERNAME
+
+            - name: MQTT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: mqtt-client-secret
+                  key: MQTT_PASSWORD
+
+            - name: INFLUX_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: mqtt-influx-secret
+                  key: INFLUX_TOKEN
+
+            - name: MQTT_TLS_CA
+              value: /etc/mqtt/tls/ca.crt
+
+          args:
+            - "--mqtt-host"
+            - "mosquitto.ingestion.svc.cluster.local"
+
+            - "--mqtt-port"
+            - "8883"
+
+            - "--mqtt-username"
+            - "$(MQTT_USERNAME)"
+
+            - "--mqtt-password"
+            - "$(MQTT_PASSWORD)"
+
+            - "--mqtt-tls-ca"
+            - "$(MQTT_TLS_CA)"
+
+            - "--influx-url"
+            - "https://influxdb.data.svc.cluster.local:8086"
+
+            - "--influx-tls-ca"
+            - "/etc/mqtt/tls/ca.crt"
+
+            - "--influx-token"
+            - "$(INFLUX_TOKEN)"
+
+            - "--influx-org"
+            - "datacenter-org"
+
+            - "--influx-bucket"
+            - "capteurs"
+
+          volumeMounts:
+            - name: mqtt-tls
+              mountPath: /etc/mqtt/tls
+              readOnly: true
+
+      volumes:
+        - name: mqtt-tls
+          secret:
+            secretName: mosquitto-tls
+            items:
+              - key: ca.crt
+                path: ca.crt

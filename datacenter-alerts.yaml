@@ -1,0 +1,154 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: datacenter-alerts
+  namespace: monitoring
+  labels:
+    release: kube-prometheus
+
+spec:
+  groups:
+    - name: datacenter.rules
+      rules:
+
+        # =====================
+        # NODE DOWN
+        # =====================
+        - alert: NodeDown
+          expr: up == 0
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Nœud indisponible"
+            description: "{{ $labels.instance }} ne répond plus."
+
+        # =====================
+        # TARGET DOWN
+        # =====================
+        - alert: TargetDown
+          expr: up == 0
+          for: 1m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Target inaccessible"
+            description: "{{ $labels.job }} sur {{ $labels.instance }} est indisponible."
+
+        # =====================
+        # CPU > 80%
+        # =====================
+        - alert: HighCPUUsage
+          expr: |
+            (
+              100 -
+              (
+                avg by(instance)
+                (
+                  irate(node_cpu_seconds_total{mode="idle"}[5m])
+                ) * 100
+              )
+            ) > 80
+          for: 2m
+          labels:
+            severity: warning
+          annotations:
+            summary: "CPU élevé"
+            description: "Utilisation CPU > 80 % sur {{ $labels.instance }}."
+
+        # =====================
+        # MEMORY > 90%
+        # =====================
+        - alert: HighMemoryUsage
+          expr: |
+            (
+              (
+                node_memory_MemTotal_bytes
+                -
+                node_memory_MemAvailable_bytes
+              )
+              /
+              node_memory_MemTotal_bytes
+            ) * 100 > 90
+          for: 2m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Mémoire élevée"
+            description: "Mémoire > 90 % sur {{ $labels.instance }}."
+
+        # =====================
+        # DISK > 85%
+        # =====================
+        - alert: HighDiskUsage
+          expr: |
+            (
+              100 -
+              (
+                node_filesystem_avail_bytes{fstype!=""}
+                * 100
+                /
+                node_filesystem_size_bytes{fstype!=""}
+              )
+            ) > 85
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Disque presque plein"
+            description: "Le disque dépasse 85 % d'utilisation."
+
+        # =====================
+        # POD NOT READY
+        # =====================
+        - alert: PodNotReady
+          expr: |
+            kube_pod_status_ready{condition="true"} == 0
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Pod indisponible"
+            description: "Le pod {{ $labels.namespace }}/{{ $labels.pod }} n'est pas prêt."
+
+        # =====================
+        # POD CRASH LOOP
+        # =====================
+        - alert: PodCrashLooping
+          expr: |
+            increase(
+              kube_pod_container_status_restarts_total[5m]
+            ) > 3
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: "CrashLoop détecté"
+            description: "{{ $labels.pod }} redémarre continuellement."
+
+        # =====================
+        # DEPLOYMENT UNAVAILABLE
+        # =====================
+        - alert: DeploymentUnavailable
+          expr: |
+            kube_deployment_status_replicas_unavailable > 0
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Deployment indisponible"
+            description: >
+              Le deployment
+              {{ $labels.namespace }}/{{ $labels.deployment }}
+              possède des répliques indisponibles.
+ 
+
+        - alert: IngestionServiceDown
+          expr: |
+            kube_deployment_status_replicas_available{deployment=~"mosquitto|mqtt-to-postgres|mqtt-to-influx",namespace="ingestion"} < 1
+          for: 30s
+          labels:
+            severity: critical
+          annotations:
+            summary: "Service d'ingestion arrêté : {{ $labels.deployment }}"
+            description: "Le déploiement {{ $labels.deployment }} n'a plus de pod disponible dans le namespace ingestion."

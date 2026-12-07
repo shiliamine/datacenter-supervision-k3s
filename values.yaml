@@ -1,0 +1,287 @@
+alertmanager:
+  enabled: true
+
+  templateFiles:
+    email.tmpl: |
+      {{ define "email.custom.html" }}
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="UTF-8">
+        <style>
+          body {
+            margin: 0;
+            padding: 0;
+            background-color: #f4f6f8;
+            font-family: Arial, Helvetica, sans-serif;
+            color: #333333;
+          }
+
+          .container {
+            max-width: 700px;
+            margin: 30px auto;
+            background: #ffffff;
+            border-radius: 10px;
+            overflow: hidden;
+          }
+
+          .header {
+            background: #1f2937;
+            color: #ffffff;
+            padding: 25px 30px;
+          }
+
+          .header h1 {
+            margin: 0;
+            font-size: 24px;
+          }
+
+          .header p {
+            margin: 8px 0 0;
+            opacity: 0.85;
+          }
+
+          .content {
+            padding: 30px;
+          }
+
+          .status {
+            display: inline-block;
+            padding: 7px 14px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 13px;
+            margin-bottom: 20px;
+          }
+
+          .firing {
+            background: #fee2e2;
+            color: #b91c1c;
+          }
+
+          .resolved {
+            background: #dcfce7;
+            color: #15803d;
+          }
+
+          .alert {
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            margin-top: 20px;
+            overflow: hidden;
+          }
+
+          .alert-title {
+            background: #f9fafb;
+            padding: 15px 20px;
+            font-size: 18px;
+            font-weight: bold;
+          }
+
+          .alert-body {
+            padding: 20px;
+          }
+
+          .row {
+            padding: 7px 0;
+            border-bottom: 1px solid #f1f1f1;
+          }
+
+          .label {
+            display: inline-block;
+            width: 120px;
+            font-weight: bold;
+            color: #6b7280;
+          }
+
+          .value {
+            color: #111827;
+          }
+
+          .footer {
+            background: #f9fafb;
+            padding: 20px 30px;
+            text-align: center;
+            color: #6b7280;
+            font-size: 12px;
+          }
+        </style>
+      </head>
+
+      <body>
+        <div class="container">
+
+          <div class="header">
+            <h1>Datacenter Monitoring</h1>
+            <p>Alert notification from Prometheus / Alertmanager</p>
+          </div>
+
+          <div class="content">
+
+            {{ if eq .Status "firing" }}
+              <div class="status firing">
+                🚨 ALERT ACTIVE
+              </div>
+            {{ else }}
+              <div class="status resolved">
+                ✓ ALERT RESOLVED
+              </div>
+            {{ end }}
+
+            <p>Bonjour,</p>
+
+            <p>
+              Une notification de supervision a été générée par votre
+              plateforme de monitoring.
+            </p>
+
+            {{ range .Alerts }}
+            <div class="alert">
+
+              <div class="alert-title">
+                {{ if .Annotations.summary }}
+                  {{ .Annotations.summary }}
+                {{ else }}
+                  {{ .Labels.alertname }}
+                {{ end }}
+              </div>
+
+              <div class="alert-body">
+
+                <div class="row">
+                  <span class="label">Alerte</span>
+                  <span class="value">
+                    {{ .Labels.alertname }}
+                  </span>
+                </div>
+
+                {{ if .Labels.severity }}
+                <div class="row">
+                  <span class="label">Sévérité</span>
+                  <span class="value">
+                    {{ .Labels.severity }}
+                  </span>
+                </div>
+                {{ end }}
+
+                {{ if .Labels.instance }}
+                <div class="row">
+                  <span class="label">Instance</span>
+                  <span class="value">
+                    {{ .Labels.instance }}
+                  </span>
+                </div>
+                {{ end }}
+
+                {{ if .Annotations.description }}
+                <div class="row">
+                  <span class="label">Description</span>
+                  <span class="value">
+                    {{ .Annotations.description }}
+                  </span>
+                </div>
+                {{ end }}
+
+                {{ if .StartsAt }}
+                <div class="row">
+                  <span class="label">Début</span>
+                  <span class="value">
+                    {{ .StartsAt }}
+                  </span>
+                </div>
+                {{ end }}
+
+                {{ if eq $.Status "resolved" }}
+                <div class="row">
+                  <span class="label">Fin</span>
+                  <span class="value">
+                    {{ .EndsAt }}
+                  </span>
+                </div>
+                {{ end }}
+
+              </div>
+            </div>
+            {{ end }}
+
+          </div>
+
+          <div class="footer">
+            Notification automatique — Datacenter Monitoring
+            <br>
+            Prometheus & Alertmanager
+          </div>
+
+        </div>
+      </body>
+      </html>
+      {{ end }}
+
+  config:
+    global:
+      resolve_timeout: 5m
+
+      smtp_smarthost: smtp.gmail.com:587
+      smtp_from: alerts@example.com
+      smtp_auth_username: alerts@example.com
+
+      # Remplace cette valeur par ton App Password Gmail
+      smtp_auth_password: "CHANGE_ME"
+
+      smtp_require_tls: true
+
+    route:
+      group_by:
+        - alertname
+        - severity
+        - instance
+
+      group_wait: 30s
+      group_interval: 5m
+      repeat_interval: 1h
+
+      receiver: gmail
+
+      routes:
+        # Watchdog ne doit pas envoyer d'e-mail
+        - matchers:
+            - alertname = "Watchdog"
+          receiver: "null"
+
+    receivers:
+      - name: "null"
+
+      - name: gmail
+        email_configs:
+          - to: 'alerts@example.com'
+            send_resolved: true
+            headers:
+              Subject: '[{{ if eq .Status "firing" }}ALERTE{{ else }}RÉSOLUE{{ end }}] Datacenter Monitoring - {{ len .Alerts }} événement(s)'
+            html: '{{ template "email.custom.html" . }}'
+
+    inhibit_rules:
+      - equal:
+          - namespace
+          - alertname
+        source_matchers:
+          - severity = critical
+        target_matchers:
+          - severity =~ warning|info
+
+      - equal:
+          - namespace
+          - alertname
+        source_matchers:
+          - severity = warning
+        target_matchers:
+          - severity = info
+
+      - equal:
+          - namespace
+        source_matchers:
+          - alertname = InfoInhibitor
+        target_matchers:
+          - severity = info
+
+      - target_matchers:
+          - alertname = InfoInhibitor

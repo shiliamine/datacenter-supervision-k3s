@@ -1,0 +1,52 @@
+# =========================
+# Secrets / credentials
+# =========================
+*.key
+*.pem
+mosquitto_passwd
+**/mosquitto_passwd
+
+# =========================
+# Certificates / temporary TLS files
+# =========================
+*.csr
+*.srl
+*.old
+
+# =========================
+# Python
+# =========================
+__pycache__/
+*.py[cod]
+*.pyo
+
+# =========================
+# Docker archives
+# =========================
+*.tar
+*.tar.gz
+
+# =========================
+# Backups
+# =========================
+*_backup/
+*backup*
+*.bak
+
+# =========================
+# Temporary files
+# =========================
+*.swp
+*.swo
+*~
+.DS_Store
+*.key
+*.pem
+*.p12
+*secret*.yaml
+!*secret*.example.yaml
+*backup*
+.env
+*.bak
+*.orig
+*.old
