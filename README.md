@@ -15,6 +15,7 @@ This project demonstrates DevOps practices through Kubernetes orchestration, CI/
 ## Table of Contents
 
 - [Overview](#overview)
+- [Key Results](#Key_Results)
 - [Objectives](#objectives)
 - [Architecture](#architecture)
 - [Technology Stack](#technology-stack)
@@ -46,6 +47,19 @@ The platform is deployed using Kubernetes manifests on a K3s cluster.
 Grafana provides functional monitoring dashboards. Prometheus and Alertmanager are configured as part of the monitoring and alerting stack.
 
 A GitHub Actions pipeline automates validation, Docker image builds, and publication to GitHub Container Registry (GHCR).
+
+## Key Results
+
+- **68,000+ measurements** ingested from 4 simulated sensors over MQTT with TLS
+- **2 Grafana dashboards** and **9 custom alert rules**, with HTML email notifications
+- **CI/CD with automatic rollback** (private environment): SHA-tagged images,
+  `kubectl set image`, rollout verification, automatic rollback on failure
+- **Application-level HTTP health probes** instead of a simple process check,
+  validated through deliberate failure tests (invalid DB port)
+- **Resilience test**: after a K3s service restart, pods were recreated in
+  2 to 32 seconds with no data loss (persistent volumes)
+- **Security**: TLS with an internal CA, HTTPS ingress, 6 NetworkPolicies, RBAC,
+  Kubernetes Secrets, service account tokens not mounted in consumers
 
 ## Objectives
 
