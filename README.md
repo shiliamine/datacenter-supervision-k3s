@@ -454,11 +454,13 @@ Potential future improvements include:
 
 ## Author
 
-**Amine**
+**Mohamed Amine Shili**, Cloud Computing engineering student at ESPRIT
+
+[LinkedIn](https://www.linkedin.com/in/mohamedamineshili/)
+
+[GitHub](https://github.com/shiliamine)
 
 DevOps Portfolio Project
-
-GitHub: [@shiliamine](https://github.com/shiliamine)
 
 Repository: [datacenter-supervision-k3s](https://github.com/shiliamine/datacenter-supervision-k3s)
 
