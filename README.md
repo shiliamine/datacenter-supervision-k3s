@@ -15,7 +15,7 @@ This project demonstrates DevOps practices through Kubernetes orchestration, CI/
 ## Table of Contents
 
 - [Overview](#overview)
-- [Key Results](#Key_Results)
+- [Key Results](#key-results)
 - [Objectives](#objectives)
 - [Architecture](#architecture)
 - [Technology Stack](#technology-stack)
